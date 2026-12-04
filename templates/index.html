@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jonas Motors Brothers | Sistema de Ventas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f6f9; }
+        .navbar { background-color: #111827; border-bottom: 3px solid #dc2626; }
+        .card-header { background-color: #1f2937; color: white; font-weight: 600; }
+        .btn-red { background-color: #dc2626; color: white; }
+        .btn-red:hover { background-color: #b91c1c; color: white; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark mb-4">
+    <div class="container">
+        <span class="navbar-brand mb-0 h1">JONAS MOTORS BROTHERS</span>
+        <span class="text-light small">Sistema de Gestión Automotriz (MXN)</span>
+    </div>
+</nav>
+
+<div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-7">
+            <div class="card shadow-sm h-100">
+                <div class="card-header">Registrar Nueva Venta</div>
+                <div class="card-body">
+                    <form action="/vender" method="POST" class="row g-3">
+                        <div class="col-md-5">
+                            <label class="form-label">Cliente</label>
+                            <select name="id_cliente" class="form-select" required>
+                                {% for c in clientes %}
+                                <option value="{{ c.id_cliente }}">{{ c.nombre_completo }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Auto Disponible</label>
+                            <select name="id_modelo" class="form-select" required>
+                                {% for a in catalogo %}
+                                <option value="{{ a.id_modelo }}" {% if a.stock == 0 %}disabled{% endif %}>
+                                    {{ a.marca }} {{ a.modelo }} (Stock: {{ a.stock }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Cant.</label>
+                            <input type="number" name="cantidad" class="form-control" value="1" min="1" required>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-red w-100">Procesar Venta</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-header">Registrar Nuevo Cliente</div>
+                <div class="card-body">
+                    <form action="/agregar_cliente" method="POST" class="row g-2">
+                        <div class="col-6">
+                            <input type="text" name="nombre" class="form-control" placeholder="Nombre" required>
+                        </div>
+                        <div class="col-6">
+                            <input type="text" name="apellido" class="form-control" placeholder="Apellido" required>
+                        </div>
+                        <div class="col-12">
+                            <input type="text" name="telefono" class="form-control" placeholder="Teléfono (10 dígitos)">
+                        </div>
+                        <div class="col-12 mt-2">
+                            <button type="submit" class="btn btn-dark w-100">Guardar Cliente</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">Catálogo e Inventario en Tiempo Real</div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Marca</th>
+                        <th>Modelo</th>
+                        <th>Año</th>
+                        <th>Precio (MXN)</th>
+                        <th>Stock</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for auto in catalogo %}
+                    <tr>
+                        <td>{{ auto.id_modelo }}</td>
+                        <td><strong>{{ auto.marca }}</strong></td>
+                        <td>{{ auto.modelo }}</td>
+                        <td>{{ auto.anio }}</td>
+                        <td>${{ "{:,.2f}".format(auto.precio_mxn) }}</td>
+                        <td>
+                            {% if auto.stock > 0 %}
+                                <span class="badge bg-success">{{ auto.stock }} disponibles</span>
+                            {% else %}
+                                <span class="badge bg-danger">Agotado</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-5">
+        <div class="card-header">Historial de Ventas Realizadas</div>
+        <div class="table-responsive">
+            <table class="table table-striped mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Folio</th>
+                        <th>Cliente</th>
+                        <th>Fecha</th>
+                        <th>Vehículo</th>
+                        <th>Cant.</th>
+                        <th>Total Pagado (MXN)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in ventas %}
+                    <tr>
+                        <td>#{{ v.id_venta }}</td>
+                        <td>{{ v.cliente }}</td>
+                        <td>{{ v.fecha_venta }}</td>
+                        <td>{{ v.marca }} {{ v.modelo }}</td>
+                        <td>{{ v.cantidad }}</td>
+                        <td class="fw-bold text-success">${{ "{:,.2f}".format(v.total_pagado_mxn) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
